@@ -1,4 +1,4 @@
-# ATM Simulator System — No-Maven Version (VS Code)
+# ATM Simulator System 
 
 Core Java + Swing + JDBC + MySQL. This version needs no build tool. The MySQL driver
 is a plain `.jar` file you put in the `lib` folder yourself.
