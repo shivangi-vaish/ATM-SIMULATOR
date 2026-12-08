@@ -1,75 +1,63 @@
-# ATM Simulator System — No-Maven Version (VS Code)
+# ATM Simulator System
 
-Core Java + Swing + JDBC + MySQL. This version needs no build tool. The MySQL driver
-is a plain `.jar` file you put in the `lib` folder yourself.
+A simple desktop ATM app built with **Core Java, Java Swing, JDBC and MySQL**.
+
+You log in with a card number and PIN, and then you can deposit money, withdraw cash, check your balance, see your recent transactions and change your PIN, just like a real ATM. Everything is saved in a MySQL database, so your balance and history are still there the next time you open the app.
 
 ![Screens](docs/screenshots/all_screens.png)
 
-```
-ATM-Simulator/
-├── .vscode/settings.json     tells VS Code: sources in src/, libraries in lib/
-├── lib/                      put mysql-connector-j-8.4.0.jar here
-├── database/schema.sql       creates the database, tables and sample accounts
-├── src/
-│   ├── db.properties         database URL / user / password
-│   └── com/atm/...           all Java code (db, model, dao, service, util, ui)
-├── run.bat                   compile + run on Windows (no VS Code needed)
-└── run.sh                    compile + run on macOS / Linux
-```
+## What it can do
 
-## Step 1 — Install (one time)
+- **Login with card number and PIN.** Enter the wrong PIN three times and the card gets blocked.
+- **Deposit and withdraw cash** in multiples of Rs. 100.
+- **Fast Cash** lets you withdraw a fixed amount with one click.
+- **Balance enquiry** shows your current balance.
+- **Mini statement** lists your last 10 transactions.
+- **Change PIN** asks for your old PIN first and doesn't accept easy ones like 1111 or 1234.
 
-1. **JDK 21:** install Temurin 21 from adoptium.net. Tick *Set JAVA_HOME* and *Add to PATH*. Check with `java -version`.
-2. **VS Code extension:** `Ctrl+Shift+X` → install **Extension Pack for Java** (Microsoft).
-3. **MySQL 8:** install from dev.mysql.com/downloads/installer, choosing *MySQL Server* + *MySQL Workbench*. Remember the root password.
+To keep it realistic, the app also checks a few limits: you can't withdraw more than you have, more than Rs. 20,000 at a time, or more than Rs. 40,000 in a day.
 
-## Step 2 — Download the MySQL driver jar
+## Built with
 
-1. Open **dev.mysql.com/downloads/connector/j**
-2. *Select Operating System* → **Platform Independent** → download the **ZIP Archive**
-   (click "No thanks, just start my download").
-3. Unzip it and copy **only** `mysql-connector-j-8.4.0.jar` into the project's **`lib`** folder.
+- Java (Swing for the screens)
+- MySQL for storing accounts and transactions
+- JDBC to connect Java with MySQL
 
-## Step 3 — Create the database
+## How it works
 
-MySQL Workbench → open `database/schema.sql` → click ⚡ Execute.
-(Or in a terminal: `mysql -u root -p`, then `source C:/path/to/ATM-Simulator/database/schema.sql;`)
+The code is split into simple layers, so each part has one job:
 
-## Step 4 — Run
+- **Screens (`ui`)** show the windows and buttons.
+- **Service (`service`)** checks the rules, like PIN, limits and balance.
+- **DAO (`dao`)** talks to the database.
+- **Model (`model`)** holds the account and transaction data.
 
-**Option A: VS Code**
-1. *File → Open Folder* → select the `ATM-Simulator` folder (the one containing `src` and `lib`).
-2. Wait for **Java: Ready** in the status bar.
-3. Check: *Explorer → JAVA PROJECTS → Referenced Libraries* shows `mysql-connector-j-8.4.0.jar`.
-4. Open `src/com/atm/Main.java` → click **Run** above `main` (or press `F5`).
+A few things I took care of:
 
-**Option B: run.bat (double-click)**
-Double-click `run.bat`, or type `.\run.bat` in the VS Code terminal. It compiles everything into
-`out/` and starts the app.
+- When money moves, the balance update and the transaction record are saved **together**. If anything fails, nothing is saved, so the data never goes out of sync.
+- PINs are never stored as plain text, only as a secure hash.
+- All database queries use `PreparedStatement` to stay safe from SQL injection.
 
-**Option C: by hand (what run.bat does)**
-```
-javac -d out -cp "lib\*" src\com\atm\*.java src\com\atm\db\*.java src\com\atm\model\*.java src\com\atm\dao\*.java src\com\atm\service\*.java src\com\atm\util\*.java src\com\atm\ui\*.java
-copy src\db.properties out\
-java -cp "out;lib\*" com.atm.Main
-```
-(On macOS/Linux use `:` instead of `;` in `-cp`, and `/` instead of `\`.)
+## How to run it
 
-## Step 5 — Log in
+**You'll need:** Java (JDK 17 or newer), MySQL with MySQL Workbench, and VS Code with the *Extension Pack for Java*.
 
-| Card number | PIN | Balance |
-|---|---|---|
-| 4000123456789010 | 1234 | Rs. 25,000 |
-| 4000123456789028 | 4321 | Rs. 8,500 |
-| 4000123456789036 | 1111 | Rs. 1,20,000 |
+1. **Download this project** using *Code → Download ZIP*, or clone it.
+2. **Add the MySQL driver.** Download *Connector/J* from [dev.mysql.com/downloads/connector/j](https://dev.mysql.com/downloads/connector/j/) (choose *Platform Independent*), create a `lib` folder in the project, and put the `.jar` file inside it.
+3. **Set up the database.** Open `database/schema.sql` in MySQL Workbench and click the ⚡ button. This creates the database and a few test accounts.
+4. **Run the app.** Open the folder in VS Code, open `src/com/atm/Main.java` and click **Run**, or simply double-click `run.bat`.
 
-## Troubleshooting
+## Try it with a test account
 
-| Problem | Fix |
+| Card number | PIN |
 |---|---|
-| `No suitable driver found for jdbc:mysql` | The jar isn't in `lib`, or VS Code hasn't picked it up: `Ctrl+Shift+P` → *Java: Clean Java Language Server Workspace* → Restart |
-| `Access denied for user 'atm_user'` | Re-run `schema.sql` fully, or put your root user/password in `src/db.properties` |
-| `Communications link failure` | MySQL service not running: `Win+R` → `services.msc` → **MySQL80** → Start |
-| `'javac' is not recognized` (run.bat) | JDK not on PATH. Reinstall Temurin with *Add to PATH* ticked, then open a new terminal |
-| `db.properties not found` | Keep the file at `src/db.properties` and open/run from the project folder |
-| Don't use Code Runner's ▷ "Run Code" button | It ignores the `lib` folder. Use the **Run** link above `main` or `run.bat` |
+| 4000123456789010 | 1234 |
+| 4000123456789028 | 4321 |
+| 4000123456789036 | 1111 |
+
+## Ideas for later
+
+- Transfer money between accounts
+- An admin screen to add accounts and unblock cards
+- Automatic logout if the app is left idle
+- Download the mini statement as a PDF
